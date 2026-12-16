@@ -1,0 +1,356 @@
+{
+  "info": {
+    "name": "VidyaParent - Full API Standard Test Collection (Parent & Admin)",
+    "_postman_id": "b7e9f1a2-vidya-parent-full-2026",
+    "description": "Koleksi pengujian API repeatable lengkap untuk Standar 7: Alur Orang Tua (7 request) dan Alur Admin (5 request).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8000/api" },
+    { "key": "parent_token", "value": "" },
+    { "key": "admin_token", "value": "" },
+    { "key": "id_anak", "value": "" },
+    { "key": "id_soal", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "A. Alur Orang Tua (Parent Flow)",
+      "item": [
+        {
+          "name": "1. Validasi Akses Tanpa Token (Harus 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Akses tanpa token ditolak (HTTP 401)', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/anak"
+          }
+        },
+        {
+          "name": "2. Login Orang Tua & Simpan Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login Orang Tua berhasil (HTTP 200) & mendapat token', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.token).to.be.a('string');",
+                  "    pm.collectionVariables.set('parent_token', json.token);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"orangtua@vidyaparent.test\",\n  \"password\": \"Parent123!\"\n}"
+            },
+            "url": "{{base_url}}/login"
+          }
+        },
+        {
+          "name": "3. Tambah Data Anak (Create)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Tambah data anak berhasil (HTTP 201)', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const json = pm.response.json();",
+                  "    pm.collectionVariables.set('id_anak', json.id_anak);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{parent_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Bima Postman Test\",\n  \"tanggal_lahir\": \"2025-11-10\",\n  \"jenis_kelamin\": \"L\",\n  \"catatan\": \"Dibuat otomatis lewat Postman Runner\"\n}"
+            },
+            "url": "{{base_url}}/anak"
+          }
+        },
+        {
+          "name": "4. Baca Detail Anak (Read)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Read detail anak berhasil (HTTP 200)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().nama).to.eql('Bima Postman Test');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{parent_token}}" }
+            ],
+            "url": "{{base_url}}/anak/{{id_anak}}"
+          }
+        },
+        {
+          "name": "5. Edit Data Anak (Update)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Update data anak berhasil (HTTP 200)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().nama).to.eql('Bima Postman Updated');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{parent_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Bima Postman Updated\",\n  \"catatan\": \"Diperbarui lewat Postman Runner\"\n}"
+            },
+            "url": "{{base_url}}/anak/{{id_anak}}"
+          }
+        },
+        {
+          "name": "6. Validasi Akses Endpoint Admin oleh Orang Tua (Harus 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Akses admin oleh non-admin ditolak (HTTP 403)', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{parent_token}}" }
+            ],
+            "url": "{{base_url}}/admin/users"
+          }
+        },
+        {
+          "name": "7. Hapus Data Anak (Delete)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Hapus data anak berhasil (HTTP 200)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{parent_token}}" }
+            ],
+            "url": "{{base_url}}/anak/{{id_anak}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "B. Alur Admin (Admin Flow)",
+      "item": [
+        {
+          "name": "8. Login Admin & Simpan Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login Admin berhasil (HTTP 200) & mendapat token', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.user.role).to.eql('admin');",
+                  "    pm.collectionVariables.set('admin_token', json.token);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@vidyaparent.test\",\n  \"password\": \"Admin123!\"\n}"
+            },
+            "url": "{{base_url}}/login"
+          }
+        },
+        {
+          "name": "9. Baca Statistik Dashboard Admin (Read)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Read statistik admin berhasil (HTTP 200)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('pengguna_terdaftar');",
+                  "    pm.expect(json).to.have.property('assessment_selesai');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "url": "{{base_url}}/admin/stats"
+          }
+        },
+        {
+          "name": "10. Tambah Soal Asesmen (Create)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Tambah soal asesmen berhasil (HTTP 201)', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const json = pm.response.json();",
+                  "    pm.collectionVariables.set('id_soal', json.data.id_pertanyaan_assessment);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomor_item\": 99,\n  \"teks_pertanyaan\": \"Saya mendengarkan pendapat anak sebelum mengambil keputusan.\",\n  \"gaya_asuh\": \"autoritatif\",\n  \"dimensi\": \"support_afeksi\"\n}"
+            },
+            "url": "{{base_url}}/admin/pertanyaan-assessment"
+          }
+        },
+        {
+          "name": "11. Edit Soal Asesmen (Update)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Update soal asesmen berhasil (HTTP 200)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().data.teks_pertanyaan).to.eql('Saya berdiskusi dengan anak mengenai aturan di rumah.');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"teks_pertanyaan\": \"Saya berdiskusi dengan anak mengenai aturan di rumah.\"\n}"
+            },
+            "url": "{{base_url}}/admin/pertanyaan-assessment/{{id_soal}}"
+          }
+        },
+        {
+          "name": "12. Hapus Soal Asesmen (Delete)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Hapus soal asesmen berhasil (HTTP 200)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "url": "{{base_url}}/admin/pertanyaan-assessment/{{id_soal}}"
+          }
+        }
+      ]
+    }
+  ]
+}

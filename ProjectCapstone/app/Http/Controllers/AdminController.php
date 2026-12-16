@@ -24,11 +24,15 @@ class AdminController extends Controller
 
     public function getUsers(Request $request): JsonResponse
     {
-        $users = User::withCount(['anak', 'assessments'])
-            ->orderByDesc('id_user')
-            ->get();
+        $perPage = min((int) $request->query('per_page', 15), 50);
 
-        return response()->json($users);
+        $query = User::select(['id_user', 'nama_lengkap', 'email', 'role', 'nomor_hp', 'created_at'])
+            ->withCount(['anak', 'assessments'])
+            ->orderByDesc('id_user');
+
+        return response()->json(
+            $request->has('page') ? $query->paginate($perPage) : $query->limit(100)->get()
+        );
     }
 
     public function storeUser(Request $request): JsonResponse
@@ -263,26 +267,50 @@ class AdminController extends Controller
         ]);
     }
 
-    public function getHasilAssessment(): JsonResponse
+    public function getHasilAssessment(Request $request): JsonResponse
     {
-        $data = AssessmentPolaAsuh::with('user:id_user,nama_lengkap')
-            ->orderByDesc('tanggal_assessment')
-            ->get();
+        $perPage = min((int) $request->query('per_page', 15), 50);
 
-        return response()->json($data);
+        $query = AssessmentPolaAsuh::select([
+                'id_assessment',
+                'id_user',
+                'tanggal_assessment',
+                'skor_autoritatif',
+                'skor_otoriter',
+                'skor_permisif',
+                'gaya_dominan',
+            ])
+            ->with('user:id_user,nama_lengkap')
+            ->orderByDesc('tanggal_assessment');
+
+        return response()->json(
+            $request->has('page') ? $query->paginate($perPage) : $query->limit(100)->get()
+        );
     }
 
-        public function getHasilScreening(): JsonResponse
+    public function getHasilScreening(Request $request): JsonResponse
     {
+        $perPage = min((int) $request->query('per_page', 15), 50);
+
         // tanggal_lahir wajib ikut di-select karena model Anak menghitung usia_bulan dari kolom itu
-        $data = ScreeningAnak::with([
+        $query = ScreeningAnak::select([
+                'id_screening',
+                'id_anak',
+                'instrumen_digunakan',
+                'usia_anak_saat_screening',
+                'tanggal_screening',
+                'status_risiko',
+                'rekomendasi',
+            ])
+            ->with([
                 'anak:id_anak,id_user,nama,tanggal_lahir',
                 'anak.user:id_user,nama_lengkap',
             ])
-            ->orderByDesc('tanggal_screening')
-            ->get();
+            ->orderByDesc('tanggal_screening');
 
-        return response()->json($data);
+        return response()->json(
+            $request->has('page') ? $query->paginate($perPage) : $query->limit(100)->get()
+        );
     }
 
     // ==========================================
@@ -406,3 +434,4 @@ class AdminController extends Controller
         return response()->json(['message' => 'Misi berhasil diperbarui.', 'data' => $misi->fresh()]);
     }
 }
+

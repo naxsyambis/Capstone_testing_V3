@@ -16,7 +16,6 @@ class MateriController extends Controller
     {
         $user = $request->user();
 
-        
         $rekomendasiTerakhir = RekomendasiMateri::where('id_user', $user->id_user)
             ->latest('tanggal_dibuat')
             ->first();
@@ -33,12 +32,37 @@ class MateriController extends Controller
             $query->where('tipe_konten', $request->query('tipe_konten'));
         }
 
-        $materiList = $query->with(['quiz:id_quiz,id_materi,judul_quiz'])
+        $perPage = min((int) $request->query('per_page', 20), 50);
+
+        $query->select([
+                'id_materi',
+                'judul',
+                'kategori_target',
+                'tipe_konten',
+                'ringkasan',
+                'durasi_menit',
+                'created_at',
+            ])
+            ->with(['quiz:id_quiz,id_materi,judul_quiz'])
             ->with(['progress' => function ($q) use ($user) {
-                $q->where('id_user', $user->id_user);
+                $q->select(['id_progress_materi', 'id_user', 'id_materi', 'persentase', 'status', 'tanggal_selesai'])
+                  ->where('id_user', $user->id_user);
             }])
-            ->latest('created_at')
-            ->get();
+            ->latest('created_at');
+
+        if ($request->has('page')) {
+            $paginated = $query->paginate($perPage);
+
+            return response()->json([
+                'rekomendasi_aktif' => $rekomendasiTerakhir?->kategori_target ?? 'umum',
+                'total'             => $paginated->total(),
+                'current_page'      => $paginated->currentPage(),
+                'last_page'         => $paginated->lastPage(),
+                'data'              => $paginated->items(),
+            ]);
+        }
+
+        $materiList = $query->limit(100)->get();
 
         return response()->json([
             'rekomendasi_aktif' => $rekomendasiTerakhir?->kategori_target ?? 'umum',
